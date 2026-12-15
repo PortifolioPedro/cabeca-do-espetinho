@@ -32,6 +32,24 @@ section{padding:52px 18px;max-width:1220px;margin:auto} h2{font-size:clamp(36px,
 .num{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px} .num div{background:var(--red);border-radius:14px;padding:16px} .num b{font-size:34px;display:block}
 .info{background:var(--yel);color:#1c0f08;border-radius:22px;padding:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px} .info b{font-size:22px}
 footer{padding:34px 18px;text-align:center;color:#d8bfa5} .cartbtn{position:fixed;right:16px;bottom:16px;z-index:40;background:#25d366;color:#062b16;border:0;border-radius:999px;padding:16px 20px;font-weight:900;font-size:17px;box-shadow:0 12px 30px #000a;cursor:pointer}
+
+.mini{position:fixed;right:16px;bottom:86px;z-index:45;width:min(390px,calc(100vw - 24px));background:#fff6e8;color:#201108;border:3px solid var(--yel);border-radius:20px;box-shadow:0 22px 50px #000d;padding:16px;transform:translateY(18px) scale(.98);opacity:0;pointer-events:none;transition:transform .22s ease,opacity .22s ease}
+.mini.open{transform:none;opacity:1;pointer-events:auto}
+.mini-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid #ecd9ba;padding-bottom:10px}
+.mini-head small{display:block;color:var(--red);font-weight:900;text-transform:uppercase;letter-spacing:.6px;font-size:12px}
+.mini-head h4{font-size:22px;line-height:1.12;margin-top:3px}
+.mini-close{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:#2a1710;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.mini-lines{max-height:190px;overflow:auto;padding:4px 2px}
+.mini-line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #e3cdb2;font-weight:700}
+.mini-line small{display:block;color:#7a5a42;font-weight:700;margin-top:2px}
+.mini-total{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:12px;font-size:18px;font-weight:900}
+.mini-total strong{color:var(--red);font-size:28px;white-space:nowrap}
+.mini-note{color:#7a5a42;font-size:13px;margin-top:4px}
+.mini-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.mini-actions button{border-radius:12px;padding:13px 10px;font-weight:900;font-size:15px;cursor:pointer}
+.mini-continue{background:#fff;border:2px solid #2a1710;color:#201108}
+.mini-view{background:#25d366;border:2px solid #25d366;color:#062b16}
+@media(max-width:520px){.mini{left:12px;right:12px;bottom:82px;width:auto}.mini-lines{max-height:150px}}
 .drawer{position:fixed;inset:0;background:#000b;z-index:50;display:none} .drawer.open{display:block}
 .panel{position:absolute;right:0;top:0;height:100%;width:min(460px,94vw);background:#fff6e8;color:#201108;padding:22px;overflow:auto}
 .panel h3{font-size:30px} .line{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #e3cdb2}
@@ -113,7 +131,14 @@ footer{padding:34px 18px;text-align:center;color:#d8bfa5} .cartbtn{position:fixe
 <div><b>Quando</b><p>Terça a domingo, das 19h às 23h</p></div>
 <div><b>Pedido</b><p>Delivery e retirada pelo WhatsApp (75) 99198-5296 · @cabeca_do_espetinho</p></div></div></section>
 <footer>Cabeça do Espetinho · Sabor e tradição · Fotos ilustrativas refeitas com IA preservando os itens da casa. Itens marcados “a confirmar” têm preço confirmado no pedido.<br>Prévia feita pela Lume Sites.</footer>
-<button class="cartbtn" onclick="openCart()">Meu pedido · <span id="count">0</span></button>
+<button class="cartbtn" onclick="openCart()">Meu pedido · <span id="count">0</span> · <span id="cartTotal">R$ 0,00</span></button>
+<div class="mini" id="mini" role="dialog" aria-live="polite" aria-label="Resumo do seu pedido">
+<div class="mini-head"><div><small>Adicionado ao pedido</small><h4 id="miniTitle">Seu pedido</h4></div><button class="mini-close" onclick="closeMini()" aria-label="Fechar resumo">×</button></div>
+<div class="mini-lines" id="miniLines"></div>
+<div class="mini-total"><span>Soma até agora</span><strong id="miniTotal">R$ 0,00</strong></div>
+<p class="mini-note">Itens “a confirmar” e taxa de entrega são fechados no WhatsApp.</p>
+<div class="mini-actions"><button class="mini-continue" onclick="closeMini()">Continuar escolhendo</button><button class="mini-view" onclick="openCart()">Ver pedido</button></div>
+</div>
 <div class="drawer" id="drawer"><div class="panel"><button onclick="closeCart()" style="float:right;border:0;background:none;font-size:28px;cursor:pointer">×</button>
 <h3>Seu pedido</h3><div id="lines"></div><p style="margin:14px 0"><b>Subtotal: <span id="sub">R$ 0,00</span></b><br><small>Itens “a confirmar” e taxa de entrega são fechados no WhatsApp.</small></p>
 <input id="nome" placeholder="Seu nome *"><input id="end" placeholder="Endereço de entrega completo *">
@@ -131,10 +156,15 @@ let n=0,sub=0,html='';
 for(const i in cart){if(!cart[i])continue;n+=cart[i];const it=ITEMS[i];if(it.price)sub+=it.price*cart[i];
 html+=`<div class="line"><span>${cart[i]}x ${it.name}<br><small>${it.price?money(it.price*cart[i]):'a confirmar'}</small></span><span class="qty"><button onclick="chg(${i},-1)">−</button> <button onclick="chg(${i},1)">+</button></span></div>`}
 document.getElementById('lines').innerHTML=html||'<p>Seu pedido está vazio.</p>';
+document.getElementById('miniLines').innerHTML=html||'<p>Seu pedido está vazio.</p>';
 document.getElementById('count').textContent=n;document.getElementById('sub').textContent=money(sub);
+document.getElementById('miniTotal').textContent=money(sub);document.getElementById('cartTotal').textContent=money(sub);
+if(!n)document.getElementById('mini').classList.remove('open');
 document.getElementById('troco').style.display=document.getElementById('pay').value==='Dinheiro'?'':'none'}
-function add(i){cart[i]=(cart[i]||0)+1;draw()} function chg(i,d){cart[i]=Math.max(0,(cart[i]||0)+d);draw()}
-function openCart(){document.getElementById('drawer').classList.add('open');draw()}
+function add(i){cart[i]=(cart[i]||0)+1;draw();showMini(i)} function chg(i,d){cart[i]=Math.max(0,(cart[i]||0)+d);draw()}
+function showMini(i){document.getElementById('miniTitle').textContent=ITEMS[i].name;document.getElementById('mini').classList.add('open')}
+function closeMini(){document.getElementById('mini').classList.remove('open')}
+function openCart(){closeMini();document.getElementById('drawer').classList.add('open');draw()}
 function closeCart(){document.getElementById('drawer').classList.remove('open')}
 function send(){const nome=document.getElementById('nome').value.trim(),end=document.getElementById('end').value.trim();
 if(!Object.values(cart).some(v=>v))return alert('Adicione um item primeiro.');
